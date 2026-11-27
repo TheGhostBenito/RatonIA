@@ -211,6 +211,8 @@ async function main() {
   const maxItems = Number(config.deals.maxItems) || 8;
   const generatedAt = new Date().toISOString();
 
+  // Los productos de precio regular (sin previousPrice) dan discount 0 y
+  // quedan fuera del destacado, pero siguen disponibles en el buscador.
   const deals = catalog
     .map((product) => {
       const discount = discountOf(product);

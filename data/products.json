@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "updatedAt": "2026-11-27T09:00:00-03:00",
-  "note": "Catálogo de ejemplo con precios realistas en ARS (y USD para tiendas internacionales). Los enlaces son búsquedas/catálogos oficiales, no enlaces a un producto puntual para que nunca queden rotos.",
+  "note": "Catálogo general (no sólo ofertas): incluye productos a precio regular SIN previousPrice. Los enlaces son búsquedas/catálogos oficiales para que nunca queden rotos. Algunos stores usan alias ('mercadolibre', 'AliExpress ') a propósito para verificar la normalización.",
   "products": [
     {
       "id": "ml-redragon-kumara",
@@ -421,6 +421,86 @@
         { "date": "2026-10-26", "price": 45 },
         { "date": "2026-11-23", "price": 32 }
       ]
+    },
+    {
+      "id": "ml-rk-rk61",
+      "name": "Teclado mecánico Royal Kludge RK61 60% inalámbrico",
+      "category": "teclados",
+      "store": "Mercado Libre",
+      "brand": "Royal Kludge",
+      "tags": ["mecanico", "60%", "inalambrico", "bluetooth", "rgb"],
+      "price": 49999,
+      "currency": "ARS",
+      "shipping": "Envío gratis desde $40.000",
+      "taxesIncluded": true,
+      "rating": 4.5,
+      "reviews": 3120,
+      "url": "https://listado.mercadolibre.com.ar/teclado-royal-kludge-rk61",
+      "updatedAt": "2026-11-27T09:00:00-03:00"
+    },
+    {
+      "id": "ml-logitech-m220",
+      "name": "Mouse inalámbrico Logitech M220 Silent",
+      "category": "mouse",
+      "store": "mercadolibre",
+      "brand": "Logitech",
+      "tags": ["inalambrico", "silencioso", "oficina", "bluetooth"],
+      "price": 19999,
+      "currency": "ARS",
+      "shipping": "Envío gratis",
+      "taxesIncluded": true,
+      "rating": 4.7,
+      "reviews": 9870,
+      "url": "https://listado.mercadolibre.com.ar/mouse-logitech-m220",
+      "updatedAt": "2026-11-27T09:00:00-03:00"
+    },
+    {
+      "id": "ali-sony-whch520",
+      "name": "Auriculares Sony WH-CH520 bluetooth",
+      "category": "auriculares",
+      "store": "AliExpress ",
+      "brand": "Sony",
+      "tags": ["bluetooth", "on-ear", "bateria", "musica"],
+      "price": 34,
+      "currency": "USD",
+      "shipping": "Envío internacional seleccionable",
+      "taxesIncluded": false,
+      "rating": 4.6,
+      "reviews": 4120,
+      "url": "https://es.aliexpress.com/w/wholesale-sony-wh-ch520.html",
+      "updatedAt": "2026-11-27T09:00:00-03:00"
+    },
+    {
+      "id": "ml-fifine-k669b",
+      "name": "Micrófono condensador Fifine K669B USB",
+      "category": "microfonos",
+      "store": "Mercado Libre",
+      "brand": "Fifine",
+      "tags": ["usb", "condensador", "podcast", "streaming"],
+      "price": 34999,
+      "currency": "ARS",
+      "shipping": "Envío gratis",
+      "taxesIncluded": true,
+      "rating": 4.6,
+      "reviews": 5210,
+      "url": "https://listado.mercadolibre.com.ar/microfono-fifine-k669b",
+      "updatedAt": "2026-11-27T09:00:00-03:00"
+    },
+    {
+      "id": "shopee-mouse-silent",
+      "name": "Mouse inalámbrico silencioso 2.4G",
+      "category": "mouse",
+      "store": "Shopee",
+      "brand": "Genérico",
+      "tags": ["inalambrico", "silencioso", "oficina"],
+      "price": 7.9,
+      "currency": "USD",
+      "shipping": "Envío internacional · disponibilidad variable",
+      "taxesIncluded": false,
+      "rating": 4.2,
+      "reviews": 2890,
+      "url": "https://shopee.com.ar/search?keyword=mouse%20inalambrico%20silencioso",
+      "updatedAt": "2026-11-27T09:00:00-03:00"
     }
   ]
 }

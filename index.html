@@ -193,6 +193,7 @@
 
             <div class="filter-block">
               <span class="filter-label">Tienda</span>
+              <button type="button" class="store-all is-active" id="storeAll" aria-pressed="true">Todas las tiendas</button>
               <div class="store-list" id="storeFilters"></div>
             </div>
 
@@ -210,16 +211,14 @@
             </div>
 
             <div class="filter-block">
-              <div class="filter-label filter-label--row">
-                <span>Descuento mínimo</span>
-                <output id="discountValue" for="discountRange">0%</output>
+              <span class="filter-label">Descuento mínimo</span>
+              <div class="segmented segmented--filter" id="discountFilter" role="group" aria-label="Descuento mínimo">
+                <button type="button" class="is-active" data-discount="0" aria-pressed="true">Todos</button>
+                <button type="button" data-discount="20" aria-pressed="false">20%+</button>
+                <button type="button" data-discount="50" aria-pressed="false">50%+</button>
+                <button type="button" data-discount="80" aria-pressed="false">80%+</button>
               </div>
-              <input type="range" id="discountRange" min="0" max="90" step="5" value="0" />
-              <div class="quick-row" id="discountQuick">
-                <button type="button" data-discount="50">50%+</button>
-                <button type="button" data-discount="70">70%+</button>
-                <button type="button" data-discount="80">80%+</button>
-              </div>
+              <p class="filter-hint">Por defecto se incluyen productos a precio regular, sin descuento.</p>
             </div>
 
             <div class="filter-block">
@@ -255,7 +254,8 @@
             <div class="empty-state" id="emptyState" hidden>
               <span aria-hidden="true">🧀</span>
               <strong>Ratoneamos sin resultados</strong>
-              <p>Probá con otra palabra clave o ampliá el rango de precios.</p>
+              <p>Estos filtros están activos en este momento:</p>
+              <div class="active-filters" id="activeFilters"></div>
               <button type="button" class="btn btn--ghost btn--sm" id="emptyReset">Limpiar filtros</button>
             </div>
           </div>

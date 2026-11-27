@@ -67,7 +67,7 @@ ratonia/
 │   └── js/
 │       └── app.js                # filtros, búsqueda, FX, confianza, comparador
 ├── data/
-│   ├── products.json             # 18 productos de ejemplo en ARS/USD
+│   ├── products.json             # 23 productos (18 con oferta + 5 a precio regular)
 │   ├── daily-deals.json          # generado por el workflow (o fallback local)
 │   └── config.json               # FX, umbrales y metadata
 ├── scripts/
@@ -90,9 +90,11 @@ python -m http.server 8000
 
 Entrá a **http://localhost:8000**. Probá:
 
-- Buscar `teclado mecanico` (sin acentos, funciona igual).
-- Filtrar por Temu + descuento 80%+ → aparece el teclado 60%.
+- Buscar `teclado mecanico` con **precio máximo $50.000** → aparece el Royal Kludge RK61 a **precio regular**, sin tachado ni `0%`.
+- Elegir tienda **Mercado Libre** → incluye el producto cuyo JSON dice `"store": "mercadolibre"` (alias normalizado).
+- Filtrar por Temu + descuento 80%+ → aparece el teclado 60%. El descuento arranca en **Todos** y no oculta precios regulares.
 - Activar **Solo ofertas verificadas** en Super Ratón → desaparecen los tachados inflados.
+- Probar una combinación sin resultados (ej. `microfono` + Temu + hasta $5.000) → el estado vacío lista los filtros activos y ofrece **Limpiar filtros**.
 - Cambiar el FX desde el botón `$` del header → todos los precios USD se recalculan.
 - Tildar 2–4 productos en **Comparar** y usar **Comparar ahora**.
 
@@ -149,6 +151,26 @@ Cada producto en `data/products.json`:
 }
 ```
 
+**Producto a precio regular** (sin oferta): omití `previousPrice`, `referenceType` e `history`. Aparece igual en el buscador, con badge **Precio regular** y sin precio tachado:
+
+```jsonc
+{
+  "id": "ml-rk-rk61",
+  "name": "Teclado mecánico Royal Kludge RK61 60% inalámbrico",
+  "category": "teclados",
+  "store": "Mercado Libre",
+  "price": 49999,
+  "currency": "ARS"
+  // ...resto de campos opcionales
+}
+```
+
+**Normalización automática:** el buscador convierte alias antes de filtrar:
+
+- Tienda: `mercadolibre`, `MercadoLibre`, `Mercado Libre` → **Mercado Libre**; `aliexpress`, `AliExpress ` → **AliExpress**; igual para Amazon, Temu y Shopee.
+- Categoría: `teclado mecanico`, `teclados-mecanicos`, `keyboards` → **teclados**; `raton`/`mice` → **mouse**; `audifonos`/`headphones` → **auriculares**; `microfono`/`mic` → **microfonos**.
+- Texto: sin tildes, sin mayúsculas y por tokens parciales (`microfono` encuentra `Micrófonos`).
+
 Usá siempre URLs de **búsqueda/catálogo** en lugar de un producto puntual: no se rompen cuando cambia el stock.
 
 ---
@@ -178,11 +200,22 @@ Ajustes: `+6` si el precio actual es un mínimo histórico confirmado (≥3 mues
 - **50–74 → Media · revisar** (ámbar)
 - **< 50 → Baja · tachado** (rojo)
 
+Los productos **sin descuento no muestran esta barra**: indican `Precio regular · sin descuento informado` y no generan precio anterior falso ni `−0%`. La confiabilidad tampoco se aplica en el comparador para esos productos.
+
 En Super Ratón podés filtrar `50%+`, `70%+`, `80%+` y activar **Solo ofertas verificadas**. Los tachados inflados se muestran, pero marcados: por ejemplo el Redragon Kumara marca −71% con un histórico que nunca superó $89.990 → **baja confianza**.
 
 ---
 
-## 8. Automatización
+## 8. Catálogo general vs. ofertas destacadas
+
+- `products.json` es la **fuente única del buscador**: entran todos los productos, tengan o no descuento.
+- `daily-deals.json` sólo **etiqueta** las ofertas del día y alimenta la sección Super Ratón; nunca se usa para ocultar productos del catálogo.
+- El filtro de descuento empieza en **Todos (0%)**. Recién filtra si elegís `20%+`, `50%+` o `80%+`. El checkbox **Solo ofertas del día** es el otro filtro explícito que puede ocultar precios regulares.
+- Todas las condiciones se combinan con **AND**: texto + tienda + categoría + precio + descuento + confiabilidad + ofertas.
+
+---
+
+## 9. Automatización
 
 `.github/workflows/update-deals.yml`:
 
@@ -208,6 +241,6 @@ Para conectar una fuente real, completar `fetchMarketplaceUpdates()` en `scripts
 
 ---
 
-## 9. Límites y aviso legal
+## 10. Límites y aviso legal
 
 Los precios son **informativos**, pueden cambiar sin aviso y no constituyen oferta comercial. RatonIA no es tienda, no procesa pagos y no está afiliado a las marcas. Respetá los términos de servicio de cada marketplace y sus `robots.txt`: cualquier integración futura debe usar APIs autorizadas o feeds propios.

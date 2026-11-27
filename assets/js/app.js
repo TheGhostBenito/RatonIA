@@ -66,6 +66,50 @@
   };
 
   const STORES = ["Mercado Libre", "Amazon", "AliExpress", "Temu", "Shopee"];
+
+  /* --- Normalización de datos de entrada ----------------------------------
+     El catálogo puede venir con variantes de nombre ("mercadolibre",
+     "AliExpress ", "teclado mecanico"). Todo se lleva a un valor canónico
+     antes de filtrar o mostrar, para que la tienda/categoría nunca se pierda. */
+  const CATEGORY_ALIASES = {
+    all: "all", todas: "all", todos: "all",
+    teclados: "teclados", teclado: "teclados", tecladosmecanicos: "teclados",
+    tecladomecanico: "teclados", tecladomecanicas: "teclados",
+    keyboard: "teclados", keyboards: "teclados", mecanico: "teclados", mecanicos: "teclados",
+    mouse: "mouse", raton: "mouse", ratones: "mouse", mice: "mouse",
+    auriculares: "auriculares", audifonos: "auriculares",
+    headphones: "auriculares", headset: "auriculares",
+    microfonos: "microfonos", microfono: "microfonos", mic: "microfonos",
+    microphone: "microfonos", microphones: "microfonos",
+  };
+
+  const STORE_ALIASES = {
+    mercadolibre: "Mercado Libre", ml: "Mercado Libre", mercadolibrear: "Mercado Libre",
+    amazon: "Amazon", amazoncom: "Amazon", amazonus: "Amazon", amazonar: "Amazon",
+    aliexpress: "AliExpress", ali: "AliExpress", aliexpresscom: "AliExpress",
+    temu: "Temu",
+    shopee: "Shopee", shopeear: "Shopee",
+  };
+
+  /** Quita tildes, espacios y signos para comparar alias. */
+  const compact = (value) => normalize(value).replace(/\s+/g, "");
+
+  function canonicalCategory(value) {
+    const key = compact(value);
+    if (!key) return "all";
+    return CATEGORY_ALIASES[key] || key;
+  }
+
+  function canonicalStore(value) {
+    const key = compact(value);
+    return STORE_ALIASES[key] || String(value || "").trim();
+  }
+
+  function categoryLabel(value) {
+    const category = canonicalCategory(value);
+    return CATEGORY_LABELS[category] || value;
+  }
+
   const STORAGE_KEY = "ratonia:fx-rate";
 
   /* ---------- 1. Estado de la aplicación ---------- */
@@ -104,6 +148,11 @@
     const current = Number(product.price);
     if (!prev || !current || prev <= current) return 0;
     return Math.round(((prev - current) / prev) * 1000) / 10;
+  }
+
+  /** Un producto tiene oferta sólo si hay un precio anterior válido y mayor. */
+  function hasDiscount(product) {
+    return discountOf(product) > 0;
   }
 
   /** Mediana de una lista de precios históricos. */
@@ -193,7 +242,7 @@
   function relevanceScore(product, query, tokens) {
     if (!query) return discountOf(product);
     const haystack = normalize(
-      [product.name, product.brand, product.category, CATEGORY_LABELS[product.category], product.store, (product.tags || []).join(" ")].join(" ")
+      [product.name, product.brand, product.category, categoryLabel(product.category), product.store, canonicalStore(product.store), (product.tags || []).join(" ")].join(" ")
     );
     const name = normalize(product.name);
     let score = 0;
@@ -209,13 +258,18 @@
 
   /* ---------- 3. Render de tarjetas ---------- */
   function priceNote(product) {
+    const regular = hasDiscount(product) ? "" : " · precio regular, sin descuento informado";
     if (isEstimated(product)) {
-      return `<p class="card__price-note card__price-note--warning">Estimado con FX ${state.fxRate} ARS/USD · sin impuestos ni envío internacional.</p>`;
+      return `<p class="card__price-note card__price-note--warning">Estimado con FX ${state.fxRate} ARS/USD · sin impuestos ni envío internacional${regular}.</p>`;
     }
-    return `<p class="card__price-note">Precio final en ARS · ${product.taxesIncluded ? "impuestos incluidos" : "impuestos no especificados"} · ${esc(product.shipping || "Envío a consultar")}</p>`;
+    return `<p class="card__price-note">Precio final en ARS · ${product.taxesIncluded ? "impuestos incluidos" : "impuestos no especificados"} · ${esc(product.shipping || "Envío a consultar")}${regular}.</p>`;
   }
 
   function confidenceBlock(product) {
+    // Sin descuento no hay nada que verificar: mostramos un estado neutro.
+    if (!hasDiscount(product)) {
+      return '<div class="confidence confidence--regular">Precio regular · sin descuento informado</div>';
+    }
     const confidence = confidenceOf(product);
     return `
       <div class="confidence">
@@ -232,15 +286,17 @@
     const badges = [];
     if (state.dealsById.has(product.id)) badges.push('<span class="badge badge--deal">Oferta del día</span>');
     if (discount >= (state.config.deals.extremeThreshold || 80)) badges.push('<span class="badge badge--extreme">Extrema</span>');
+    if (!hasDiscount(product)) badges.push('<span class="badge badge--regular">Precio regular</span>');
     badges.push(isEstimated(product) ? '<span class="badge badge--ars">USD → ARS</span>' : '<span class="badge badge--ars">ARS final</span>');
     return badges.join("");
   }
 
   function storeMeta(product) {
+    const store = canonicalStore(product.store);
     return `
-      <div class="card__meta" data-store="${esc(product.store)}">
+      <div class="card__meta" data-store="${esc(store)}">
         <span class="store-dot" aria-hidden="true"></span>
-        <strong>${esc(product.store)}</strong>
+        <strong>${esc(store)}</strong>
         <span class="sep">•</span>
         <span>★ ${esc(product.rating)} (${nf.format(product.reviews || 0)})</span>
       </div>`;
@@ -259,23 +315,23 @@
     const oldArs = toARS(product, "previousPrice");
     const estimated = isEstimated(product);
     return `
-      <article class="card" data-store="${esc(product.store)}" style="--card-accent:var(--store-color, var(--cyan))" data-id="${esc(product.id)}">
+      <article class="card" data-store="${esc(canonicalStore(product.store))}" style="--card-accent:var(--store-color, var(--cyan))" data-id="${esc(product.id)}">
         <div class="card__top">
-          <span class="card__category">${esc(CATEGORY_LABELS[product.category] || product.category)}</span>
+          <span class="card__category">${esc(categoryLabel(product.category))}</span>
           <div class="card__badges">${badgesFor(product, discount)}</div>
         </div>
         <h3 class="card__name">${esc(product.name)}</h3>
         ${storeMeta(product)}
         <div class="card__price-row">
           <span class="card__price ${discount >= 50 ? "card__price--deal" : ""}">${formatARS(ars, estimated)}</span>
-          ${oldArs > ars ? `<span class="card__old">${formatARS(oldArs, estimated)}</span>` : ""}
-          ${discount > 0 ? `<span class="card__off">−${discount}%</span>` : ""}
+          ${hasDiscount(product) && oldArs > ars ? `<span class="card__old">${formatARS(oldArs, estimated)}</span>` : ""}
+          ${hasDiscount(product) ? `<span class="card__off">−${discount}%</span>` : ""}
         </div>
         ${priceNote(product)}
         ${confidenceBlock(product)}
         <div class="card__footer">
           ${compareCheckbox(product)}
-          <a class="card__link" href="${safeUrl(product.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(product.store)} ↗</a>
+          <a class="card__link" href="${safeUrl(product.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(canonicalStore(product.store))} ↗</a>
         </div>
       </article>`;
   }
@@ -292,7 +348,7 @@
         <div class="card__top">
           <div>
             <div class="deal-percent">−${discount}%</div>
-            <span class="card__category">${esc(CATEGORY_LABELS[product.category] || product.category)}</span>
+            <span class="card__category">${esc(categoryLabel(product.category))}</span>
           </div>
           <div class="card__badges">${discount >= (state.config.deals.extremeThreshold || 80) ? '<span class="badge badge--extreme">Extrema</span>' : ""}</div>
         </div>
@@ -317,22 +373,28 @@
     const query = normalize(f.query);
     const tokens = query.split(" ").filter(Boolean);
 
+    // Coincidencia parcial por token ("teclado mecanico" = "Teclado mecánico").
+    const matchesQuery = (product) => {
+      if (!tokens.length) return true;
+      const haystack = normalize(
+        [product.name, product.brand, product.category, categoryLabel(product.category), product.store, canonicalStore(product.store), (product.tags || []).join(" ")].join(" ")
+      );
+      const words = haystack.split(" ").filter(Boolean);
+      // startsWith también cubre plurales: "microfono" ↔ "microfonos".
+      return tokens.every((token) => haystack.includes(token) || words.some((word) => word.startsWith(token)));
+    };
+
     const result = state.catalog.filter((product) => {
-      if (f.category !== "all" && product.category !== f.category) return false;
-      if (f.stores.size && !f.stores.has(product.store)) return false;
+      if (f.category !== "all" && canonicalCategory(product.category) !== canonicalCategory(f.category)) return false;
+      if (f.stores.size && !f.stores.has(canonicalStore(product.store))) return false;
       const ars = toARS(product);
-      if (f.priceMin !== null && ars < f.priceMin) return false;
-      if (f.priceMax !== null && ars > f.priceMax) return false;
-      if (discountOf(product) < f.discount) return false;
-      if (f.confidence > 0 && confidenceOf(product).score < f.confidence) return false;
+      if (f.priceMin !== null && Number.isFinite(f.priceMin) && ars < f.priceMin) return false;
+      if (f.priceMax !== null && Number.isFinite(f.priceMax) && ars > f.priceMax) return false;
+      // Sólo se aplica si el usuario eligió explícitamente un descuento mínimo.
+      if (f.discount > 0 && discountOf(product) < f.discount) return false;
+      if (f.confidence > 0 && (!hasDiscount(product) || confidenceOf(product).score < f.confidence)) return false;
       if (f.verifiedOnly && !state.dealsById.has(product.id)) return false;
-      if (query) {
-        const haystack = normalize(
-          [product.name, product.brand, product.category, CATEGORY_LABELS[product.category], product.store, (product.tags || []).join(" ")].join(" ")
-        );
-        if (!tokens.every((token) => haystack.includes(token))) return false;
-      }
-      return true;
+      return matchesQuery(product);
     });
 
     const sorters = {
@@ -361,23 +423,42 @@
     showAllButton.textContent = showAll ? "Ver menos ↑" : `Ver todas las ofertas detectadas (${candidates.length}) ↓`;
   }
 
+  /** Resumen de filtros activos para el estado vacío. */
+  function describeActiveFilters() {
+    const f = state.filters;
+    const items = [];
+    if (f.query.trim()) items.push(`Texto: “${f.query.trim()}”`);
+    if (f.stores.size) items.push(`Tienda: ${Array.from(f.stores).join(", ")}`);
+    if (f.category !== "all") items.push(`Categoría: ${categoryLabel(f.category)}`);
+    if (f.priceMin !== null && f.priceMax !== null) items.push(`Precio: ${formatARS(f.priceMin)} – ${formatARS(f.priceMax)}`);
+    else if (f.priceMin !== null) items.push(`Desde ${formatARS(f.priceMin)}`);
+    else if (f.priceMax !== null) items.push(`Hasta ${formatARS(f.priceMax)}`);
+    if (f.discount > 0) items.push(`Descuento: ${f.discount}%+`);
+    if (f.confidence > 0) items.push(`Confiabilidad: ${f.confidence}+`);
+    if (f.verifiedOnly) items.push("Solo ofertas del día");
+    return items.length
+      ? items.map((text) => `<span class="pill">${esc(text)}</span>`).join("")
+      : '<span class="pill">Sin filtros activos</span>';
+  }
+
   function renderProducts() {
     const products = filteredProducts();
     $("#resultCount").textContent = `${products.length} producto${products.length === 1 ? "" : "s"} encontrado${products.length === 1 ? "" : "s"}`;
     $("#productsGrid").innerHTML = products.map(productCard).join("");
     $("#emptyState").hidden = products.length > 0;
+    $("#activeFilters").innerHTML = describeActiveFilters();
   }
 
   function renderStats() {
     $("#statProducts").textContent = String(state.catalog.length);
-    $("#statStores").textContent = String(new Set(state.catalog.map((p) => p.store)).size);
+    $("#statStores").textContent = String(new Set(state.catalog.map((p) => canonicalStore(p.store))).size);
     $("#statDeals").textContent = String(
       state.catalog.filter((p) => discountOf(p) >= (state.config.deals.discountThreshold || 70)).length
     );
     $("#statUpdated").textContent = relativeDate(state.config.updatedAt || state.dealsMeta?.generatedAt);
     $("#dealsGeneratedAt").textContent = `Generado: ${relativeDate(state.dealsMeta?.generatedAt)}`;
 
-    const stores = new Set(state.catalog.map((p) => p.store)).size;
+    const stores = new Set(state.catalog.map((p) => canonicalStore(p.store))).size;
     $("#dataStatus").textContent = `${state.catalog.length} productos · ${stores} tiendas · actualizado ${relativeDate(state.config.updatedAt)}`;
   }
 
@@ -426,9 +507,10 @@
       .filter(Boolean);
     if (chosen.length < 2) return;
 
-    const prices = chosen.map(toARS);
+    // Ojo: pasar toARS directo a map() le daría el índice como segundo argumento.
+    const prices = chosen.map((product) => toARS(product));
     const bestIndex = prices.indexOf(Math.min(...prices));
-    const headers = `<thead><tr><th>Producto</th>${chosen.map((p) => `<th>${esc(p.name)}<br><span class="card__category">${esc(p.store)}</span></th>`).join("")}</tr></thead>`;
+    const headers = `<thead><tr><th>Producto</th>${chosen.map((p) => `<th>${esc(p.name)}<br><span class="card__category">${esc(canonicalStore(p.store))}</span></th>`).join("")}</tr></thead>`;
     const row = (label, cells) => `<tr><th>${label}</th>${cells}</tr>`;
 
     $("#compareBody").innerHTML = `
@@ -441,15 +523,15 @@
               .map((p, i) => `<td class="${i === bestIndex ? "best-price" : ""}"><strong>${formatARS(prices[i], isEstimated(p))}</strong></td>`)
               .join("")
           )}
-          ${row("Precio anterior", chosen.map((p) => `<td>${formatARS(toARS(p, "previousPrice"), isEstimated(p))}</td>`).join(""))}
-          ${row("Descuento", chosen.map((p) => `<td>−${discountOf(p)}%</td>`).join(""))}
-          ${row("Confiabilidad", chosen.map((p) => `<td><span class="tier--${confidenceOf(p).tier}">${esc(confidenceOf(p).label)}</span> · ${confidenceOf(p).score}/100</td>`).join(""))}
+          ${row("Precio anterior", chosen.map((p) => `<td>${hasDiscount(p) ? formatARS(toARS(p, "previousPrice"), isEstimated(p)) : "—"}</td>`).join(""))}
+          ${row("Descuento", chosen.map((p) => `<td>${hasDiscount(p) ? "−" + discountOf(p) + "%" : "Precio regular"}</td>`).join(""))}
+          ${row("Confiabilidad", chosen.map((p) => `<td>${hasDiscount(p) ? '<span class="tier--' + confidenceOf(p).tier + '">' + esc(confidenceOf(p).label) + "</span> · " + confidenceOf(p).score + "/100" : "Sin descuento informado"}</td>`).join(""))}
           ${row("Categoría", chosen.map((p) => `<td>${esc(CATEGORY_LABELS[p.category] || p.category)}</td>`).join(""))}
           ${row("Entrega", chosen.map((p) => `<td>${isEstimated(p) ? "Estimado · sin impuestos ni envío internacional" : esc(p.shipping || "A consultar")}</td>`).join(""))}
           ${row("Actualizado", chosen.map((p) => `<td>${relativeDate(p.updatedAt)}</td>`).join(""))}
           ${row(
             "Enlace",
-            chosen.map((p) => `<td><a class="card__link" href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(p.store)} ↗</a></td>`).join("")
+            chosen.map((p) => `<td><a class="card__link" href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer">Ver en ${esc(canonicalStore(p.store))} ↗</a></td>`).join("")
           )}
         </tbody>
       </table>
@@ -498,8 +580,16 @@
 
   function buildStoreFilters() {
     const counts = {};
-    state.catalog.forEach((p) => { counts[p.store] = (counts[p.store] || 0) + 1; });
-    $("#storeFilters").innerHTML = STORES.filter((store) => counts[store]).map(
+    state.catalog.forEach((p) => {
+      const store = canonicalStore(p.store);
+      counts[store] = (counts[store] || 0) + 1;
+    });
+    // Primero las tiendas conocidas; después cualquier tienda extra del JSON.
+    const stores = [
+      ...STORES.filter((store) => counts[store]),
+      ...Object.keys(counts).filter((store) => !STORES.includes(store)),
+    ];
+    $("#storeFilters").innerHTML = stores.map(
       (store) => `
         <label class="store-option" data-store="${esc(store)}">
           <input type="checkbox" value="${esc(store)}" />
@@ -510,15 +600,27 @@
     ).join("");
   }
 
+  /** El botón "Todas las tiendas" queda activo cuando no hay tiendas marcadas. */
+  function syncStoreAll() {
+    const active = state.filters.stores.size === 0;
+    const button = $("#storeAll");
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+
   function syncQuickButtons() {
     const min = $("#priceMin").value;
     const max = $("#priceMax").value;
     $$("#priceQuick button").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.min === min && button.dataset.max === max);
     });
-    const discount = String($("#discountRange").value);
-    $$("#discountQuick button").forEach((button) => {
-      button.classList.toggle("is-active", button.dataset.discount === discount);
+  }
+
+  function syncDiscountButtons() {
+    $$("#discountFilter button").forEach((button) => {
+      const active = Number(button.dataset.discount) === state.filters.discount;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
     });
   }
 
@@ -543,12 +645,12 @@
     $$("#storeFilters input").forEach((input) => { input.checked = false; });
     $("#priceMin").value = "";
     $("#priceMax").value = "";
-    $("#discountRange").value = "0";
-    $("#discountValue").textContent = "0%";
     $("#confidenceFilter").value = "0";
     $("#verifiedOnly").checked = false;
     $("#sort").value = "relevancia";
     syncQuickButtons();
+    syncDiscountButtons();
+    syncStoreAll();
     renderProducts();
   }
 
@@ -571,11 +673,20 @@
       renderProducts();
     });
 
+    $("#storeAll").addEventListener("click", () => {
+      state.filters.stores.clear();
+      $$("#storeFilters input").forEach((input) => { input.checked = false; });
+      syncStoreAll();
+      renderProducts();
+    });
+
     $("#storeFilters").addEventListener("change", (event) => {
       const input = event.target.closest("input[type=checkbox]");
       if (!input) return;
-      if (input.checked) state.filters.stores.add(input.value);
-      else state.filters.stores.delete(input.value);
+      const store = canonicalStore(input.value);
+      if (input.checked) state.filters.stores.add(store);
+      else state.filters.stores.delete(store);
+      syncStoreAll();
       renderProducts();
     });
 
@@ -601,19 +712,11 @@
       renderProducts();
     });
 
-    $("#discountRange").addEventListener("input", (event) => {
-      state.filters.discount = Number(event.target.value);
-      $("#discountValue").textContent = `${event.target.value}%`;
-      syncQuickButtons();
-      renderProducts();
-    });
-    $("#discountQuick").addEventListener("click", (event) => {
+    $("#discountFilter").addEventListener("click", (event) => {
       const button = event.target.closest("button[data-discount]");
       if (!button) return;
-      $("#discountRange").value = button.dataset.discount;
-      $("#discountValue").textContent = `${button.dataset.discount}%`;
-      state.filters.discount = Number(button.dataset.discount);
-      syncQuickButtons();
+      state.filters.discount = Number(button.dataset.discount); // 0 = "Todos" (default)
+      syncDiscountButtons();
       renderProducts();
     });
 
@@ -753,6 +856,8 @@
       $("#fxNote").textContent = state.config.fx?.note || "Los precios en USD son estimados: no incluyen impuestos ni envío internacional.";
 
       buildStoreFilters();
+      syncStoreAll();
+      syncDiscountButtons();
       // Sincronizar botón del umbral configurado.
       $$("#dealsThreshold button").forEach((button) => {
         const active = Number(button.dataset.threshold) === state.dealFilter.threshold;
