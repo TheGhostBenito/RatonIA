@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-27T09:00:00-03:00",
+  "generatedBy": "scripts/update-deals.mjs",
+  "discountThreshold": 70,
+  "extremeThreshold": 80,
+  "fx": {
+    "usdToArs": 1350,
+    "source": "Dólar blue referencial (configurable)"
+  },
+  "note": "Generado automáticamente por GitHub Actions. discount se calcula sobre previousPrice y confidence mide la confiabilidad del descuento (historial > precio de lista > precio tachado).",
+  "deals": [
+    {
+      "id": "temu-teclado-60",
+      "discount": 84.9,
+      "confidence": 60,
+      "tier": "media",
+      "reason": "Precio de lista de referencia + historial 3 meses · USD convertido"
+    },
+    {
+      "id": "temu-boya-mma8",
+      "discount": 75.5,
+      "confidence": 80,
+      "tier": "alta",
+      "reason": "Precio observado en mínimos históricos (3 puntos) · USD convertido"
+    },
+    {
+      "id": "shopee-headset-71",
+      "discount": 75.4,
+      "confidence": 24,
+      "tier": "baja",
+      "reason": "Precio tachado del retailer sin respaldo histórico"
+    },
+    {
+      "id": "temu-akko-3108",
+      "discount": 74.8,
+      "confidence": 80,
+      "tier": "alta",
+      "reason": "Mínimo histórico confirmado en 4 observaciones · USD convertido"
+    },
+    {
+      "id": "temu-mouse-vertical",
+      "discount": 74.6,
+      "confidence": 80,
+      "tier": "alta",
+      "reason": "Mínimo histórico confirmado en 3 observaciones · USD convertido"
+    },
+    {
+      "id": "shopee-teclado-75",
+      "discount": 73.0,
+      "confidence": 24,
+      "tier": "baja",
+      "reason": "Precio tachado del retailer sin respaldo histórico"
+    },
+    {
+      "id": "ml-redragon-kumara",
+      "discount": 70.9,
+      "confidence": 38,
+      "tier": "baja",
+      "reason": "Precio tachado inflado: el historial nunca superó $ 89.990"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "siteName": "RatonIA",
+  "slogan": "Busca, ratonea, compra",
+  "currency": "ARS",
+  "locale": "es-AR",
+  "fx": {
+    "usdToArs": 1350,
+    "source": "Dólar blue referencial (configurable)",
+    "fetchedAt": "2026-11-27T09:00:00-03:00",
+    "note": "Los productos en USD se convierten a ARS con este valor. El resultado es una estimación: no incluye impuestos, aranceles ni envío internacional."
+  },
+  "deals": {
+    "discountThreshold": 70,
+    "extremeThreshold": 80,
+    "minConfidence": 50,
+    "maxItems": 8
+  },
+  "updatedAt": "2026-11-27T09:00:00-03:00"
+}

@@ -1,0 +1,60 @@
+name: 🐭 Super Ratón · ofertas diarias
+
+# Se ejecuta dos veces por día (07:00 y 19:00 UTC = 04:00 y 16:00 en Argentina)
+# y también de forma manual desde la pestaña "Actions".
+on:
+  schedule:
+    - cron: '0 7 * * *'
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+# Necesario para hacer commit de los JSON actualizados en la rama main.
+permissions:
+  contents: write
+
+# Evita dos ejecuciones simultáneas generando commits competidores.
+concurrency:
+  group: ratonia-daily-deals
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Actualizar ofertas y publicar en Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Recalcular ofertas, tipo de cambio y precios
+        env:
+          # Variables/secrets opcionales. Si no existen, el script usa el catálogo local.
+          RATONIA_SKIP_FX: ${{ vars.RATONIA_SKIP_FX || '0' }}
+          RATONIA_FX_SOURCE: ${{ vars.RATONIA_FX_SOURCE || 'blue' }}
+          RATONIA_PRICE_FEED_URL: ${{ secrets.RATONIA_PRICE_FEED_URL }}
+          RATONIA_PRICE_FEED_TOKEN: ${{ secrets.RATONIA_PRICE_FEED_TOKEN }}
+        run: node scripts/update-deals.mjs
+
+      - name: Commitear y disparar el deploy de GitHub Pages
+        run: |
+          if git diff --quiet -- data; then
+            echo "Sin cambios en data/: no se genera commit ni deploy."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "🐭 Super Ratón: actualizar ofertas del día [skip ci]"
+          git push
+
+# NOTA: con Pages configurado como "Deploy from a branch → main / root",
+# el push anterior dispara automáticamente la publicación.
+# Si preferís Pages vía Actions, agregá un job con actions/configure-pages@v5,
+# actions/upload-pages-artifact@v3 y actions/deploy-pages@v4, y configurá
+# Settings → Pages → Build and deployment → Source: GitHub Actions.
