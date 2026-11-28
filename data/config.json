@@ -5,9 +5,9 @@
   "moneda": "ARS",
   "locale": "es-AR",
   "fx": {
-    "usdToArs": 1350,
-    "source": "Dólar blue referencial (sólo referencia informativa)",
-    "fetchedAt": "2026-11-27T09:00:00-03:00",
+    "usdToArs": 1695,
+    "source": "Dólar blue (Bluelytics)",
+    "fetchedAt": "2026-11-28T15:58:58.481Z",
     "note": "Referencia usada al normalizar datos a ARS en el momento de la carga. CAMBIAR ESTE VALOR NO MODIFICA LOS PRECIOS YA VERIFICADOS EN products.json."
   },
   "descuentos": {
@@ -21,5 +21,5 @@
     "permitirPrecioEstimado": true,
     "requiereUrlHttps": true
   },
-  "updatedAt": "2026-11-28T00:28:23.624Z"
+  "updatedAt": "2026-11-28T15:58:58.487Z"
 }
