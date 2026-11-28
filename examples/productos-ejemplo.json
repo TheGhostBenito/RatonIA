@@ -1,0 +1,70 @@
+{
+  "_AVISO": "SOLO EJEMPLO DE ESQUEMA. Es un archivo de referencia: NO lo cargue la app. Los dominios .invalid y los precios son ILUSTRATIVOS. Reemplace urlProducto por la ficha real de la tienda y precioARS por un precio observado y verificado antes de copiar estos registros a data/products.json.",
+  "schemaVersion": 2,
+  "productos": [
+    {
+      "id": "ej-teclado-keychron-k2-pro",
+      "nombre": "Teclado mecánico Keychron K2 Pro 75% (EJEMPLO)",
+      "tienda": "Mercado Libre",
+      "categoria": "teclados",
+      "marca": "Keychron",
+      "descripcion": "Teclado mecánico compacto con switches hot-swap y conexión Bluetooth.",
+      "tags": ["mecanico", "75%", "hot-swap", "bluetooth"],
+      "precioARS": 164999,
+      "urlProducto": "https://ejemplo.invalid/mercadolibre/keychron-k2-pro-MLA000000001",
+      "actualizadoEl": "2026-11-27T09:00:00-03:00",
+      "precioAnteriorARS": 199999,
+      "precioAnteriorVerificado": true,
+      "referenciaPrecioAnterior": "historial",
+      "monedaOrigen": "ARS",
+      "precioEstimado": false,
+      "sujetoACambios": true,
+      "urlBusqueda": "https://listado.mercadolibre.com.ar/teclado-keychron-k2-pro"
+    },
+    {
+      "id": "ej-mouse-mx-master-3s",
+      "nombre": "Mouse inalámbrico Logitech MX Master 3S (EJEMPLO)",
+      "tienda": "Amazon",
+      "categoria": "mouse",
+      "marca": "Logitech",
+      "tags": ["inalambrico", "productividad", "bluetooth"],
+      "precioARS": 149999,
+      "urlProducto": "https://ejemplo.invalid/amazon/dp/B09KZ9PN4T",
+      "actualizadoEl": "2026-11-27T09:00:00-03:00",
+      "monedaOrigen": "USD",
+      "tipoCambioUsado": 1350,
+      "precioEstimado": true,
+      "sujetoACambios": true
+    },
+    {
+      "id": "ej-auriculares-sony-xm5",
+      "nombre": "Auriculares Sony WH-1000XM5 con cancelación de ruido (EJEMPLO)",
+      "tienda": "AliExpress",
+      "categoria": "auriculares",
+      "marca": "Sony",
+      "tags": ["bluetooth", "anc", "viaje"],
+      "precioARS": 334800,
+      "urlProducto": "https://ejemplo.invalid/aliexpress/producto/sony-wh1000xm5-1005000000002",
+      "actualizadoEl": "2026-11-27T09:00:00-03:00",
+      "monedaOrigen": "USD",
+      "tipoCambioUsado": 1350,
+      "precioEstimado": true,
+      "sujetoACambios": true
+    },
+    {
+      "id": "ej-microfono-fifine-am6",
+      "nombre": "Micrófono USB Fifine AM6 para streaming (EJEMPLO)",
+      "tienda": "Temu",
+      "categoria": "microfonos",
+      "marca": "Fifine",
+      "tags": ["usb", "streaming", "podcast"],
+      "precioARS": 39150,
+      "urlProducto": "https://ejemplo.invalid/temu/goods.htm?goods_id=700000000003",
+      "actualizadoEl": "2026-11-27T09:00:00-03:00",
+      "monedaOrigen": "USD",
+      "tipoCambioUsado": 1350,
+      "precioEstimado": true,
+      "sujetoACambios": true
+    }
+  ]
+}

@@ -1,105 +1,51 @@
 #!/usr/bin/env node
 /**
- * RatonIA · actualizador diario de "Mejores ofertas del día"
+ * RatonIA · actualizador diario (Node 20+, sin dependencias)
  * ---------------------------------------------------------
- * Corre en GitHub Actions (sin dependencias externas, Node 20+).
+ * 1. Valida el catálogo con el esquema v2. Si está roto, NO escribe nada.
+ * 2. (Opcional) Acepta productos COMPLETOS desde un feed autorizado.
+ * 3. Recalcula ofertas reales y escribe data/daily-deals.json.
  *
- * Qué hace:
- *  1. (Opcional) Actualiza el tipo de cambio desde una API pública de cotizaciones.
- *  2. (Opcional) Aplica actualizaciones de precios provistas por adaptadores oficiales.
- *  3. Recalcula descuento + confiabilidad y escribe data/daily-deals.json.
- *
- * Qué NO hace:
- *  - No hace scraping de Mercado Libre / Amazon / AliExpress / Temu / Shopee.
- *    Esos sitios bloquean CORS, usan anti-bot y sus ToS no permiten rasparlos.
- *    Para datos reales, completar fetchMarketplaceUpdates() con APIs oficiales
- *    o feeds de afiliados provistos por variables de entorno/secrets.
+ * Regla de oro: nunca se reemplaza un producto válido por una entrada
+ * parcial, vacía o inventada. Nunca se genera una URL de búsqueda como
+ * sustituto de urlProducto.
  */
 
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import {
+  validateCatalog,
+  validateProduct,
+  descuentoDe,
+  confianzaDe,
+  normalizeStore,
+  normalizeCategory,
+} from "./product-schema.mjs";
 
 const DATA_DIR = fileURLToPath(new URL("../data/", import.meta.url));
 const paths = {
   products: path.join(DATA_DIR, "products.json"),
   deals: path.join(DATA_DIR, "daily-deals.json"),
   config: path.join(DATA_DIR, "config.json"),
+  feed: path.join(DATA_DIR, "feed-tiendas.json"),
 };
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+/** Tiendas que no tienen API pública: viven en el feed local con fichas completas. */
+const TIENDAS_DEL_FEED = new Set(["Mercado Libre", "Temu", "Shopee"]);
+const DOMINIOS_FEED = {
+  "Mercado Libre": /(^|\.)mercadolibre\.com\.ar$/i,
+  Temu: /(^|\.)temu\.com$/i,
+  Shopee: /(^|\.)shopee\.com\.ar$/i,
+};
+/** La URL debe ser una ficha concreta, nunca un listado ni una búsqueda. */
+const FICHA_FEED = {
+  "Mercado Libre": /(^|\/)MLA-\d+/i,
+  Temu: /-g-\d+\.html$|goods\.html\?goods_id=\d+/i,
+  Shopee: /-i\.\d+\.\d+(?:\?|$)/i,
+};
 
-function discountOf(product) {
-  const prev = Number(product.previousPrice);
-  const current = Number(product.price);
-  if (!prev || !current || prev <= current) return 0;
-  return Math.round(((prev - current) / prev) * 1000) / 10;
-}
-
-function median(values) {
-  if (!values.length) return null;
-  const sorted = values.slice().sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
-function daysSince(iso) {
-  if (!iso) return 999;
-  const time = Date.parse(iso);
-  if (Number.isNaN(time)) return 999;
-  return Math.floor((Date.now() - time) / 86400000);
-}
-
-/** IMPORTANTE: mantener sincronizado con confidenceOf() en assets/js/app.js. */
-function confidenceOf(product) {
-  const baseByType = { historical: 88, list_price: 68, crossed_price: 32 };
-  let score = baseByType[product.referenceType] ?? 32;
-  const adjustments = [];
-
-  const prices = (product.history || [])
-    .map((point) => Number(point.price))
-    .filter((value) => Number.isFinite(value) && value > 0);
-  const med = median(prices);
-
-  if (prices.length >= 3 && med) {
-    if (product.price <= med * 0.85) {
-      score += 6;
-      adjustments.push("mínimo histórico confirmado");
-    } else if (product.price > med * 0.95) {
-      score -= 12;
-      adjustments.push("precio por encima del historial");
-    }
-  }
-
-  const age = daysSince(product.updatedAt);
-  if (age > 10) {
-    score -= 18;
-    adjustments.push(`dato viejo (${age} días)`);
-  } else if (age > 5) {
-    score -= 8;
-    adjustments.push(`dato con ${age} días`);
-  }
-  if (product.currency === "USD") {
-    score -= 8;
-    adjustments.push("USD convertido");
-  }
-  if (!product.taxesIncluded) {
-    score -= 6;
-    adjustments.push("impuestos no incluidos");
-  }
-
-  score = clamp(score, 5, 100);
-  const tier = score >= 75 ? "alta" : score >= 50 ? "media" : "baja";
-  const sourceLabel = {
-    historical: `Historial de ${prices.length} precios`,
-    list_price: "Precio de lista",
-    crossed_price: "Precio tachado del retailer",
-  }[product.referenceType] || "Referencia no especificada";
-
-  return { score, tier, reason: [sourceLabel, ...adjustments].join(" · ") };
-}
-
-/** Escribe solo si el contenido cambió, para no generar commits vacíos. */
+/** Escribe sólo si cambió, para evitar commits vacíos. */
 async function writeIfChanged(filePath, data) {
   const next = JSON.stringify(data, null, 2) + "\n";
   const current = await readFile(filePath, "utf8").catch(() => "");
@@ -108,11 +54,7 @@ async function writeIfChanged(filePath, data) {
   return true;
 }
 
-/**
- * Tipo de cambio opcional.
- * API pública con CORS: https://api.bluelytics.com.ar/v2/latest
- * Se puede desactivar con RATONIA_SKIP_FX=1 (útil para probar offline).
- */
+/** FX informativo: ayuda a documentar el origen, NO recalcula precioARS. */
 async function refreshFx(config) {
   if (process.env.RATONIA_SKIP_FX === "1") return null;
   try {
@@ -124,127 +66,207 @@ async function refreshFx(config) {
     const data = await response.json();
     const kind = process.env.RATONIA_FX_SOURCE === "oficial" ? "oficial" : "blue";
     const rate = Number(data?.[kind]?.value_sell);
-    if (!Number.isFinite(rate) || rate <= 0) throw new Error("Respuesta sin cotización válida");
-    const rounded = Math.round(rate);
-    config.fx.usdToArs = rounded;
+    if (!Number.isFinite(rate) || rate <= 0) throw new Error("cotización inválida");
+    config.fx.usdToArs = Math.round(rate);
     config.fx.source = kind === "blue" ? "Dólar blue (Bluelytics)" : "Dólar oficial (Bluelytics)";
     config.fx.fetchedAt = new Date().toISOString();
-    return rounded;
+    return config.fx.usdToArs;
   } catch (error) {
-    console.warn(`  ! No se pudo actualizar FX: ${error.message}. Se mantiene ${config.fx.usdToArs} ARS/USD.`);
+    console.warn(`  ! FX no actualizado (${error.message}); se mantiene ${config.fx.usdToArs}.`);
     return null;
   }
 }
 
 /**
- * PUNTO DE EXTENSIÓN PARA DATOS REALES.
- *
- * Devolver un array de parches:
- *   [{ id: "ml-logitech-g203", price: 37999, currency: "ARS",
- *      previousPrice: 74999, updatedAt: "2026-11-27T..." }]
- *
- * Fuentes viables (nunca scraping directo):
- *  - API oficial de Mercado Libre (https://api.mercadolibre.com, con token OAuth).
- *  - Programas de afiliados con feeds JSON/XML propios.
- *  - Un servicio propio (Cloudflare Worker / Lambda) que consulte con permisos.
- * Guardar credenciales en GitHub Actions Secrets, jamás en el repositorio.
+ * Feed autorizado de productos REALES. Por defecto se usa data/feed-tiendas.json
+ * (fichas completas de Mercado Libre, Temu y Shopee con precios observados).
+ * RATONIA_PRODUCT_FEED_URL permite reemplazarlo por un feed remoto propio.
  */
-async function fetchMarketplaceUpdates() {
-  const endpoint = process.env.RATONIA_PRICE_FEED_URL;
-  if (!endpoint) return [];
+async function fetchProductUpdates() {
+  const endpoint = process.env.RATONIA_PRODUCT_FEED_URL;
+  if (!endpoint) {
+    try {
+      const data = JSON.parse(await readFile(paths.feed, "utf8"));
+      const list = data.productos ?? data.products ?? [];
+      if (!Array.isArray(list)) throw new Error("el feed local no devuelve una lista");
+      return list;
+    } catch (error) {
+      console.warn(`  ! Feed local no disponible (${error.message}); se usa el catálogo actual.`);
+      return [];
+    }
+  }
   try {
     const response = await fetch(endpoint, {
       signal: AbortSignal.timeout(10000),
-      headers: { Accept: "application/json", Authorization: process.env.RATONIA_PRICE_FEED_TOKEN ? `Bearer ${process.env.RATONIA_PRICE_FEED_TOKEN}` : "" },
+      headers: {
+        Accept: "application/json",
+        ...(process.env.RATONIA_PRODUCT_FEED_TOKEN
+          ? { Authorization: `Bearer ${process.env.RATONIA_PRODUCT_FEED_TOKEN}` }
+          : {}),
+      },
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
-    return Array.isArray(data) ? data : [];
+    const list = Array.isArray(data) ? data : data.productos ?? data.products ?? [];
+    if (!Array.isArray(list)) throw new Error("el feed no devuelve una lista");
+    return list;
   } catch (error) {
-    console.warn(`  ! Feed de precios no disponible: ${error.message}. Se usa el catálogo actual.`);
+    console.warn(`  ! Feed no disponible (${error.message}); se usa el catálogo actual.`);
     return [];
   }
 }
 
-function applyUpdates(catalog, updates) {
-  if (!updates.length) return 0;
-  let changed = 0;
-  const today = new Date().toISOString().slice(0, 10);
+/**
+ * Filtro extra del feed: además del esquema v2, exige tienda del feed,
+ * procedencia declarada y URL de ficha directa del dominio correspondiente.
+ * Las entradas dudosas se descartan sin tocar el catálogo existente.
+ */
+function filtrarFeed(listado) {
+  const validos = [];
+  const errores = [];
+  listado.forEach((item, index) => {
+    const prefijo = `feed[${index}] (${item?.id || "sin id"})`;
+    const tienda = normalizeStore(item?.tienda);
+    const validacion = validateProduct(item);
+    if (!validacion.ok) {
+      errores.push(`${prefijo} descartado: ${validacion.errores.join("; ")}`);
+      return;
+    }
+    if (!TIENDAS_DEL_FEED.has(tienda)) {
+      errores.push(`${prefijo} descartado: tienda "${tienda}" no permitida en el feed`);
+      return;
+    }
+    if (typeof item.fuenteDatos !== "string" || !item.fuenteDatos.trim()) {
+      errores.push(`${prefijo} descartado: falta fuenteDatos verificable`);
+      return;
+    }
+    let url;
+    try {
+      url = new URL(item.urlProducto);
+    } catch (_) {
+      errores.push(`${prefijo} descartado: urlProducto inválida`);
+      return;
+    }
+    if (
+      !DOMINIOS_FEED[tienda]?.test(url.hostname) ||
+      !FICHA_FEED[tienda]?.test(`${url.pathname}${url.search}`)
+    ) {
+      errores.push(`${prefijo} descartado: urlProducto no es una ficha directa de ${tienda}`);
+      return;
+    }
+    validos.push(item);
+  });
+  return { validos, errores };
+}
 
-  for (const update of updates) {
-    const product = catalog.find((item) => item.id === update.id);
-    if (!product) continue;
-    let touched = false;
-    for (const field of ["price", "previousPrice", "currency", "referenceType", "updatedAt", "shipping", "taxesIncluded"]) {
-      if (update[field] !== undefined && update[field] !== product[field]) {
-        product[field] = update[field];
-        touched = true;
-      }
-    }
-    if (touched) {
-      product.history = Array.isArray(product.history) ? product.history : [];
-      if (!product.history.some((point) => point.date === today)) {
-        product.history.push({ date: today, price: product.price });
-        if (product.history.length > 30) product.history.shift();
-      }
-      changed++;
-    }
+/** El feed manda en sus tres tiendas; el resto del catálogo no se toca. */
+function mergeValidProducts(catalog, updates, warnings) {
+  const tiendasDelFeed = new Set(updates.map((product) => normalizeStore(product.tienda)));
+  const byId = new Map(
+    catalog
+      .filter((product) => !tiendasDelFeed.has(normalizeStore(product.tienda)))
+      .map((product) => [product.id, product])
+  );
+  const reemplazados = catalog.filter((product) =>
+    tiendasDelFeed.has(normalizeStore(product.tienda))
+  ).length;
+  let accepted = 0;
+  let changed = reemplazados;
+
+  updates.forEach((item) => {
+    const product = {
+      ...item,
+      tienda: normalizeStore(item.tienda),
+      categoria: normalizeCategory(item.categoria),
+    };
+    const previous = catalog.find((original) => original.id === product.id);
+    if (!previous || JSON.stringify(previous) !== JSON.stringify(product)) changed++;
+    byId.set(product.id, product);
+    accepted++;
+  });
+
+  const merged = Array.from(byId.values());
+  const result = validateCatalog(merged);
+  if (!result.ok) {
+    warnings.push("El catálogo resultante sería inválido; se conserva el anterior sin cambios.");
+    return { catalog, changed: 0, rejected: updates.length };
   }
-  return changed;
+  return { catalog: result.productosValidos, changed, rejected: updates.length - accepted };
 }
 
 async function main() {
-  console.log("🐭 RatonIA · actualizando ofertas del día…\n");
+  console.log("🐭 RatonIA · validando y actualizando ofertas reales…\n");
 
   const config = JSON.parse(await readFile(paths.config, "utf8"));
-  const catalogFile = JSON.parse(await readFile(paths.products, "utf8"));
-  const catalog = Array.isArray(catalogFile.products) ? catalogFile.products : [];
+  const rawProducts = JSON.parse(await readFile(paths.products, "utf8"));
+  const catalog = rawProducts.productos ?? rawProducts.products ?? [];
+
+  // Gate de seguridad: si el catálogo actual está roto, no se escribe nada.
+  const currentValidation = validateCatalog(catalog);
+  if (!currentValidation.ok) {
+    console.error("✗ Catálogo actual inválido. No se sobrescribe ningún archivo:");
+    currentValidation.errores.forEach((error) => console.error(`  - ${error}`));
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`  ✓ Catálogo actual válido: ${catalog.length} producto(s).`);
 
   const fx = await refreshFx(config);
-  console.log(fx ? `  ✓ FX actualizado: 1 USD ≈ $${fx} ARS` : `  · FX sin cambios: 1 USD ≈ $${config.fx.usdToArs} ARS`);
+  console.log(fx ? `  · FX informativo: 1 USD ≈ $${fx}` : `  · FX sin cambios: 1 USD ≈ $${config.fx.usdToArs}`);
 
-  const updates = await fetchMarketplaceUpdates();
-  const patched = applyUpdates(catalog, updates);
-  console.log(`  · Parches de tiendas aplicados: ${patched}`);
+  const warnings = [];
+  const feedCrudo = await fetchProductUpdates();
+  const { validos: updates, errores: erroresFeed } = filtrarFeed(feedCrudo);
+  erroresFeed.forEach((error) => console.warn(`  ! ${error}`));
+  const merged = mergeValidProducts(catalog, updates, warnings);
+  warnings.forEach((warning) => console.warn(`  ! ${warning}`));
+  console.log(
+    `  · Feed ${process.env.RATONIA_PRODUCT_FEED_URL ? "remoto" : "local data/feed-tiendas.json"}: ` +
+      `${updates.length} ficha(s) válida(s), ${feedCrudo.length - updates.length} descartada(s).`
+  );
 
-  const threshold = Number(config.deals.discountThreshold) || 70;
-  const maxItems = Number(config.deals.maxItems) || 8;
-  const generatedAt = new Date().toISOString();
+  const descuentoMinimo = Number(config.descuentos?.minimo ?? config.deals?.discountThreshold) || 70;
+  const maxOfertas = Number(config.descuentos?.maxOfertas ?? config.deals?.maxItems) || 8;
+  const confianzaMinima = Number(config.descuentos?.confianzaMinima ?? config.deals?.minConfidence) || 50;
+  const generadoEl = new Date().toISOString();
 
-  const deals = catalog
+  // Cada oferta es una copia del producto concreto, con su urlProducto.
+  const ofertas = merged.catalog
     .map((product) => {
-      const discount = discountOf(product);
-      const confidence = confidenceOf(product);
+      const confianza = confianzaDe(product);
       return {
-        id: product.id,
-        discount,
-        confidence: confidence.score,
-        tier: confidence.tier,
-        reason: confidence.reason,
+        ...product,
+        descuentoPct: descuentoDe(product),
+        confianza,
       };
     })
-    .filter((deal) => deal.discount >= threshold)
-    .sort((a, b) => b.discount - a.discount || b.confidence - a.confidence)
-    .slice(0, maxItems);
+    .filter((product) => product.descuentoPct >= descuentoMinimo)
+    .sort((a, b) => b.descuentoPct - a.descuentoPct || (b.confianza?.score ?? 0) - (a.confianza?.score ?? 0))
+    .slice(0, maxOfertas);
 
   const dealsFile = {
-    schemaVersion: 1,
-    generatedAt,
+    schemaVersion: 2,
+    generatedAt: generadoEl,
     generatedBy: "scripts/update-deals.mjs",
-    discountThreshold: threshold,
-    extremeThreshold: Number(config.deals.extremeThreshold) || 80,
-    fx: { usdToArs: config.fx.usdToArs, source: config.fx.source },
-    note: "Generado automáticamente por GitHub Actions. confidence mide la confiabilidad del descuento (historial > precio de lista > precio tachado).",
-    deals,
+    descuentoMinimo,
+    confianzaMinima,
+    nota: "Vista derivada de productos concretos. Cada oferta conserva urlProducto y actualizadoEl; el descuento sólo existe si precioAnteriorARS está verificado.",
+    ofertas,
   };
 
-  config.updatedAt = generatedAt;
+  config.updatedAt = generadoEl;
+  const productsFile = {
+    ...rawProducts,
+    estado: merged.catalog.length ? "activo" : "sin-datos-verificados",
+    productos: merged.catalog,
+  };
+
   const dealsChanged = await writeIfChanged(paths.deals, dealsFile);
   const configChanged = await writeIfChanged(paths.config, config);
-  const catalogChanged = patched > 0 ? await writeIfChanged(paths.products, catalogFile) : false;
+  const productsChanged = merged.changed > 0 ? await writeIfChanged(paths.products, productsFile) : false;
 
-  console.log(`\n  ✓ ${deals.length} ofertas ≥ ${threshold}% (${deals.filter((d) => d.tier === "alta").length} verificadas)`);
-  console.log(`  ✓ Archivos modificados: ${[dealsChanged && "daily-deals.json", configChanged && "config.json", catalogChanged && "products.json"].filter(Boolean).join(", ") || "ninguno"}`);
+  console.log(`\n  ✓ ${ofertas.length} oferta(s) reales ≥ ${descuentoMinimo}% (${ofertas.filter((o) => o.confianza?.tier === "alta").length} con confianza alta)`);
+  console.log(`  ✓ Modificados: ${[dealsChanged && "daily-deals.json", configChanged && "config.json", productsChanged && "products.json"].filter(Boolean).join(", ") || "ninguno"}`);
 }
 
 main().catch((error) => {

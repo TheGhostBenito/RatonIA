@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="RatonIA: buscá, ratoneá y comprá. Compará precios en ARS de teclados mecánicos, mouse, auriculares y micrófonos en Mercado Libre, Amazon, AliExpress, Temu y Shopee." />
+  <meta name="description" content="RatonIA: buscá, ratoneá y comprá. Compará precios en ARS de teclados mecánicos, mouse, auriculares y micrófonos en Fravega, Mercado Libre, Amazon, AliExpress, Temu y Shopee." />
   <meta name="theme-color" content="#070a12" />
   <title>RatonIA — Busca, ratonea, compra</title>
 
@@ -76,7 +76,8 @@
           <h1 id="heroTitle">Ratoneá el <span>precio justo.</span></h1>
           <p class="hero__lead">
             Teclados mecánicos, mouse, auriculares y micrófonos comparados en un solo lugar.
-            Precios en ARS, descuentos con etiqueta de confiabilidad y enlaces directos a cada tienda.
+            Precios en ARS verificados en la ficha de cada producto, con fecha de actualización,
+            descuentos reales y enlaces directos a la publicación.
           </p>
           <div class="hero__actions">
             <a class="btn btn--primary btn--lg" href="#ofertas">Ver ofertas del día <span aria-hidden="true">↘</span></a>
@@ -104,7 +105,7 @@
           </div>
           <div class="float-chip float-chip--one"><strong>−84,9%</strong><span>Oferta detectada</span></div>
           <div class="float-chip float-chip--two"><strong>$ ARS</strong><span>Todo en pesos</span></div>
-          <div class="float-chip float-chip--three"><strong>5 tiendas</strong><span>Un solo panel</span></div>
+          <div class="float-chip float-chip--three"><strong>6 tiendas</strong><span>Un solo panel</span></div>
         </div>
       </div>
     </section>
@@ -193,6 +194,7 @@
 
             <div class="filter-block">
               <span class="filter-label">Tienda</span>
+              <button type="button" class="store-all is-active" id="storeAll" aria-pressed="true">Todas las tiendas</button>
               <div class="store-list" id="storeFilters"></div>
             </div>
 
@@ -210,16 +212,14 @@
             </div>
 
             <div class="filter-block">
-              <div class="filter-label filter-label--row">
-                <span>Descuento mínimo</span>
-                <output id="discountValue" for="discountRange">0%</output>
+              <span class="filter-label">Descuento mínimo</span>
+              <div class="segmented segmented--filter" id="discountFilter" role="group" aria-label="Descuento mínimo">
+                <button type="button" class="is-active" data-discount="0" aria-pressed="true">Todos</button>
+                <button type="button" data-discount="20" aria-pressed="false">20%+</button>
+                <button type="button" data-discount="50" aria-pressed="false">50%+</button>
+                <button type="button" data-discount="80" aria-pressed="false">80%+</button>
               </div>
-              <input type="range" id="discountRange" min="0" max="90" step="5" value="0" />
-              <div class="quick-row" id="discountQuick">
-                <button type="button" data-discount="50">50%+</button>
-                <button type="button" data-discount="70">70%+</button>
-                <button type="button" data-discount="80">80%+</button>
-              </div>
+              <p class="filter-hint">Por defecto se incluyen productos a precio regular, sin descuento.</p>
             </div>
 
             <div class="filter-block">
@@ -255,7 +255,8 @@
             <div class="empty-state" id="emptyState" hidden>
               <span aria-hidden="true">🧀</span>
               <strong>Ratoneamos sin resultados</strong>
-              <p>Probá con otra palabra clave o ampliá el rango de precios.</p>
+              <p>Estos filtros están activos en este momento:</p>
+              <div class="active-filters" id="activeFilters"></div>
               <button type="button" class="btn btn--ghost btn--sm" id="emptyReset">Limpiar filtros</button>
             </div>
           </div>
@@ -277,18 +278,18 @@
         <div class="info-grid">
           <article class="info-card">
             <span class="info-card__num">01</span>
-            <h3>Datos locales, no scraping en tu navegador</h3>
-            <p>Cargamos <code>data/products.json</code> y <code>data/daily-deals.json</code>. Los enlaces llevan a la búsqueda oficial de cada tienda, siempre vigente.</p>
+            <h3>Ficha directa, no búsquedas inventadas</h3>
+            <p>Cada precio corresponde a un producto concreto con su <code>urlProducto</code>. El botón <strong>Ver producto</strong> abre esa publicación; “Buscar similares” es sólo una opción secundaria.</p>
           </article>
           <article class="info-card">
             <span class="info-card__num">02</span>
-            <h3>Descuento con etiqueta de confianza</h3>
-            <p>Comparamos contra historial de precios, precio de lista o precio tachado. El historial manda; el tachado del retailer se marca como <strong>baja confianza</strong>.</p>
+            <h3>Descuento real o precio regular</h3>
+            <p>Sólo mostramos un porcentaje si hay un precio anterior <strong>verificado</strong>. Sin ese dato, la tarjeta dice <strong>Precio regular</strong>: no hay tachados ni descuentos falsos.</p>
           </article>
           <article class="info-card">
             <span class="info-card__num">03</span>
-            <h3>ARS claros, USD explicitados</h3>
-            <p>Lo que viene de tiendas locales es precio final con impuestos. Lo que viene de USD se convierte con un tipo de cambio editable y se indica como <strong>estimado</strong>.</p>
+            <h3>Fecha y transparencia de origen</h3>
+            <p>Cada tarjeta indica cuándo se actualizó el dato. Los precios convertidos desde USD se marcan como <strong>estimados</strong> con el FX usado al cargar; el tipo de cambio editable del sitio es sólo informativo.</p>
           </article>
         </div>
 
