@@ -32,13 +32,30 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Recalcular ofertas, tipo de cambio y precios
+      - name: Obtener fichas reales de Fravega y AliExpress
+        # Fravega: GraphQL público + detalle por SKU.
+        # AliExpress: itemList oficial con precios en ARS por productId.
+        # Si una fuente falla, conserva ese bloque sin inventar precios ni búsquedas.
         env:
-          # Variables/secrets opcionales. Si no existen, el script usa el catálogo local.
+          RATONIA_FRAVEGA_API: ${{ vars.RATONIA_FRAVEGA_API || 'https://www.fravega.com/api/v2' }}
+          RATONIA_FETCH_SIZE: ${{ vars.RATONIA_FETCH_SIZE || '12' }}
+          RATONIA_FETCH_KEEP: ${{ vars.RATONIA_FETCH_KEEP || '8' }}
+        run: node scripts/fetch-catalog.mjs
+
+      - name: Validar esquema v2 antes de publicar
+        # Catálogo vacío = OK. Cualquier dato roto hace fallar el workflow
+        # y evita que se escriba daily-deals.json con precios inválidos.
+        run: node scripts/validate-products.mjs
+
+      - name: Recalcular ofertas reales y FX informativo
+        env:
+          # Por defecto usa data/feed-tiendas.json (ML, Temu y Shopee).
+          # RATONIA_PRODUCT_FEED_URL permite un feed remoto propio; en ambos
+          # casos se exigen fichas completas, URL directa y precio observado.
           RATONIA_SKIP_FX: ${{ vars.RATONIA_SKIP_FX || '0' }}
           RATONIA_FX_SOURCE: ${{ vars.RATONIA_FX_SOURCE || 'blue' }}
-          RATONIA_PRICE_FEED_URL: ${{ secrets.RATONIA_PRICE_FEED_URL }}
-          RATONIA_PRICE_FEED_TOKEN: ${{ secrets.RATONIA_PRICE_FEED_TOKEN }}
+          RATONIA_PRODUCT_FEED_URL: ${{ secrets.RATONIA_PRODUCT_FEED_URL }}
+          RATONIA_PRODUCT_FEED_TOKEN: ${{ secrets.RATONIA_PRODUCT_FEED_TOKEN }}
         run: node scripts/update-deals.mjs
 
       - name: Commitear y disparar el deploy de GitHub Pages
