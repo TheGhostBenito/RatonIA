@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T04:03:09.385Z",
+  "generatedAt": "2026-12-02T15:24:37.474Z",
   "generatedBy": "scripts/update-deals.mjs",
   "descuentoMinimo": 70,
   "confianzaMinima": 50,
