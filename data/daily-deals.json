@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T20:03:09.437Z",
+  "generatedAt": "2026-12-04T15:41:58.400Z",
   "generatedBy": "scripts/update-deals.mjs",
   "descuentoMinimo": 70,
   "confianzaMinima": 50,
@@ -25,10 +25,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 96.4,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -50,10 +50,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 91.6,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -75,10 +75,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 84.5,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -101,10 +101,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 81.6,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -126,10 +126,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 81.5,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -152,10 +152,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 80.2,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -177,10 +177,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 78.2,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     },
     {
@@ -202,10 +202,10 @@
       "referenciaPrecioAnterior": "ficha",
       "descuentoPct": 77.4,
       "confianza": {
-        "score": 72,
+        "score": 64,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha"
+        "motivo": "ficha · dato con 6 días"
       }
     }
   ]
