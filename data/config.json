@@ -7,7 +7,7 @@
   "fx": {
     "usdToArs": 1660,
     "source": "Dólar blue (Bluelytics)",
-    "fetchedAt": "2026-12-07T20:33:38.735Z",
+    "fetchedAt": "2026-12-08T06:19:51.639Z",
     "note": "Referencia usada al normalizar datos a ARS en el momento de la carga. CAMBIAR ESTE VALOR NO MODIFICA LOS PRECIOS YA VERIFICADOS EN products.json."
   },
   "descuentos": {
@@ -21,5 +21,5 @@
     "permitirPrecioEstimado": true,
     "requiereUrlHttps": true
   },
-  "updatedAt": "2026-12-07T20:33:38.738Z"
+  "updatedAt": "2026-12-08T06:19:51.641Z"
 }
