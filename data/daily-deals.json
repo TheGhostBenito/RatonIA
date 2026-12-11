@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T23:47:28.481Z",
+  "generatedAt": "2026-12-11T09:32:58.804Z",
   "generatedBy": "scripts/update-deals.mjs",
   "descuentoMinimo": 70,
   "confianzaMinima": 50,
@@ -28,7 +28,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -53,7 +53,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -78,7 +78,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -104,7 +104,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -129,7 +129,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -155,7 +155,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -180,7 +180,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     },
     {
@@ -205,7 +205,7 @@
         "score": 54,
         "tier": "media",
         "etiqueta": "Media · revisar",
-        "motivo": "ficha · dato viejo (12 días)"
+        "motivo": "ficha · dato viejo (13 días)"
       }
     }
   ]
